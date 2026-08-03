@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>請求書 かんたん仕分け</title>
+<style>
+  :root{
+    --red:#c62828; --amber:#e08600; --green:#2e7d32; --line:#d8d8d8;
+    --bg:#f5f6f7; --card:#fff; --text:#1c1c1c; --sub:#666; --accent:#1a4f8a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.7}
+  header{background:var(--accent);color:#fff;padding:14px 20px}
+  header h1{margin:0;font-size:19px;font-weight:600}
+  header p{margin:2px 0 0;font-size:12px;opacity:.85}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px 20px 80px}
+  .notice{background:#fff8e1;border:1px solid #f0d48a;border-left:5px solid var(--amber);padding:12px 14px;border-radius:4px;margin:16px 0;font-size:13.5px}
+  .notice b{color:#8a5a00}
+  .tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-top:18px}
+  .tabs button{border:none;background:transparent;padding:11px 20px;font-size:15px;font-family:inherit;cursor:pointer;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-2px}
+  .tabs button.on{color:var(--accent);font-weight:700;border-bottom-color:var(--accent)}
+  section{display:none;padding-top:20px}
+  section.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:16px}
+  .card .hint{color:var(--sub);font-size:13px;margin:0 0 14px}
+  button.act{background:var(--accent);color:#fff;border:none;border-radius:5px;padding:10px 20px;font-size:15px;font-family:inherit;cursor:pointer}
+  button.act:disabled{background:#aab;cursor:default}
+  button.sub{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+  button.danger{background:#fff;color:var(--red);border:1px solid var(--red)}
+  button.mini{font-size:12.5px;padding:5px 11px;border-radius:4px;font-family:inherit;cursor:pointer;background:#fff;border:1px solid #bbb;color:#444}
+  button.mini:hover{background:#f0f5fb;border-color:var(--accent);color:var(--accent)}
+  input[type=text],input[type=number],select{padding:8px 9px;font-size:14px;border:1px solid #bbb;border-radius:4px;font-family:inherit;background:#fff}
+  .drop{display:block;border:2px dashed #9aa;border-radius:6px;padding:32px 16px;text-align:center;color:var(--sub);background:#fafbfc;cursor:pointer}
+  .drop b{color:var(--accent);font-size:17px;display:block;margin-bottom:4px}
+  .drop.over{background:#e8f1fb;border-color:var(--accent)}
+  /* display:none のファイル欄はスマートフォンで選択画面が開かないため、見えないだけで存在させる */
+  .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+  .bar{height:6px;background:#e3e6e9;border-radius:3px;overflow:hidden;margin:12px 0 6px}
+  .bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+  .status{font-size:13px;color:var(--sub);min-height:1.6em}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .doc{background:#fff;border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:6px;margin-bottom:16px;overflow:hidden}
+  .doc.warn{border-left-color:var(--amber)}
+  .dochd{display:flex;gap:14px;padding:12px 14px;border-bottom:1px solid #eee;align-items:flex-start;flex-wrap:wrap}
+  .dochd img{width:78px;height:104px;object-fit:cover;border:1px solid #ddd;border-radius:3px;background:#f0f0f0;cursor:zoom-in}
+  .dochd .info{flex:1;min-width:260px}
+  .fname{font-size:12px;color:var(--sub);word-break:break-all;margin:0 0 8px}
+  .src{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;margin-left:6px;vertical-align:1px}
+  .src.txt{background:#e9f4ea;color:var(--green);border:1px solid #b7ddb9}
+  .src.ocr{background:#fff4e0;color:var(--amber);border:1px solid #f0d48a}
+  .kv{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:7px}
+  .kv label{font-size:12px;color:var(--sub);margin-right:-4px}
+  .diff{background:#fdecea;color:var(--red);border:1px solid #f3bdb7;border-radius:4px;padding:7px 11px;font-size:13px;margin:8px 14px}
+  .diff.ok{background:#eef0f2;color:var(--sub);border-color:#d5d9dd}
+  .diff button{margin-left:8px}
+  table.items{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.items th{text-align:left;padding:7px 6px;border-bottom:1px solid #e3e3e3;color:var(--sub);font-weight:600;font-size:12px;background:#fafbfc;white-space:nowrap}
+  table.items td{padding:5px 6px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+  table.items input,table.items select{width:100%;padding:6px 7px;font-size:13.5px}
+  table.items input.num{text-align:right}
+  table.items td.gp{white-space:nowrap;font-size:11.5px;color:var(--sub);background:#fafbfc;padding-right:10px}
+  td.act{width:34px;text-align:center}
+  td.act button{border:none;background:transparent;color:#aaa;cursor:pointer;font-size:16px;line-height:1;padding:3px 5px;border-radius:3px}
+  td.act button:hover{background:#fdecea;color:var(--red)}
+  .docft{padding:8px 14px 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  pre.raw{display:none;margin:0;padding:12px 14px;background:#fbfbfb;border-top:1px solid #eee;font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all;max-height:340px;overflow:auto;color:#444;font-family:"SF Mono",Consolas,monospace}
+  pre.raw.on{display:block}
+  .empty{color:var(--sub);font-size:14px;padding:14px 0}
+  .sticky{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--accent);padding:12px 20px;margin:0 -20px -80px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+  .sticky .total{font-weight:700;font-size:15px;margin-right:auto}
+  table.rules{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.rules th,table.rules td{text-align:left;padding:6px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+  table.rules th{color:var(--sub);font-size:12px;font-weight:600;background:#fafbfc}
+  table.rules td.nm{white-space:nowrap;font-weight:600;width:1%;padding-right:14px}
+  table.rules td.gp{white-space:nowrap;color:var(--sub);font-size:12px;width:1%}
+  table.rules input{width:100%}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+  .modal.on{display:flex}
+  .modal img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#222;color:#fff;padding:11px 20px;border-radius:6px;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:10;max-width:90vw}
+  .toast.on{opacity:.94}
+  @media (max-width:640px){
+    .wrap{padding:12px 12px 60px}
+    .tabs button{padding:10px 4px;font-size:13px;flex:1;white-space:nowrap}
+    .card{padding:14px}
+    .sticky{margin:0 -12px -60px;padding:10px 12px}
+    table.items{font-size:12.5px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>請求書 かんたん仕分け</h1>
+  <p>スキャンした請求書から 勘定科目・内容・数量・金額 を読み取ります／勘定科目は社会福祉法人会計基準に準拠</p>
+</header>
+
+<div class="wrap">
+  <div class="notice">
+    <b>請求書の画像も文字も、外部には送信されません。</b>
+    すべてお使いのパソコンのブラウザ内で処理されます。<br>
+    読み取り結果は必ず目でご確認ください。金額・数量の読み間違いが起こります。
+  </div>
+
+  <div class="tabs">
+    <button data-t="read" class="on">① 読み取り</button>
+    <button data-t="rule">② 仕分けルール</button>
+    <button data-t="conf">③ 設定・データ</button>
+  </div>
+
+  <!-- ================= ① 読み取り ================= -->
+  <section id="s-read" class="on">
+    <div class="card">
+      <h2>請求書を読み込む</h2>
+      <p class="hint">PDF（Adobe Scan など）・写真（JPEG / PNG）に対応。まとめて何枚でも入れられます。</p>
+      <label class="drop" id="drop">
+        <b>ここに請求書をドラッグ＆ドロップ</b>
+        クリックしてファイルを選ぶこともできます
+        <input type="file" id="file" class="vh" accept="application/pdf,image/*" multiple>
+      </label>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="status" id="status"></div>
+    </div>
+
+    <div id="docs"></div>
+
+    <div class="sticky" id="sticky" style="display:none">
+      <span class="total" id="grand"></span>
+      <button class="act sub" id="btn-csv-utf">CSV（Excel用）</button>
+      <button class="act" id="btn-csv-sjis">CSV（Shift_JIS）</button>
+      <button class="act danger" id="btn-clear">すべて消す</button>
+    </div>
+  </section>
+
+  <!-- ================= ② 仕分けルール ================= -->
+  <section id="s-rule">
+    <div class="card">
+      <h2>覚えた取引先・品目</h2>
+      <p class="hint">勘定科目を手で直すと、その取引先・品目を覚えて次回から自動で当てはめます。間違って覚えたものはここで消せます。</p>
+      <div id="learned"></div>
+    </div>
+    <div class="card">
+      <h2>勘定科目とキーワード</h2>
+      <p class="hint">
+        勘定科目は<b>社会福祉法人会計基準（平成28年厚生労働省令第79号）別添3「勘定科目説明」</b>の中区分・小区分をそのまま使っています。科目名は変更できません。<br>
+        取引先名や品目にこのキーワードが含まれていると、その勘定科目に振り分けます。読点「、」で区切って自由に足してください。<br>
+        例：<b>事業費／給食費</b>の欄に、いつも使っている食材業者の名前を足しておくと確実に仕分けされます。
+      </p>
+      <div class="row" style="margin-bottom:12px">
+        <button class="mini" id="btn-rule-reset">初期状態に戻す</button>
+      </div>
+      <div style="overflow-x:auto"><table class="rules"><tbody id="rules"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ================= ③ 設定・データ ================= -->
+  <section id="s-conf">
+    <div class="card">
+      <h2>自分の法人名</h2>
+      <p class="hint">請求書の宛名（自分の法人名）を取引先として読み取ってしまわないように登録します。読点「、」で区切って複数登録できます。</p>
+      <input type="text" id="ownname" style="width:100%;max-width:520px" placeholder="例：社会福祉法人○○会、特別養護老人ホーム△△荘">
+    </div>
+    <div class="card">
+      <h2>CSVの書き出し方</h2>
+      <p class="hint">会計ソフトへの取り込み方に合わせて選んでください。</p>
+      <div class="kv">
+        <label><input type="radio" name="csvmode" value="detail" checked> 明細ごとに1行</label>
+        <label style="margin-left:14px"><input type="radio" name="csvmode" value="sum"> 請求書ごとに1行（合計のみ）</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>設定のバックアップ</h2>
+      <p class="hint">覚えた取引先やキーワードは、このパソコンのブラウザにだけ保存されます。パソコンを替えると引き継がれないので、書き出して保管してください。</p>
+      <div class="row">
+        <button class="act sub" id="btn-export">設定を書き出す</button>
+        <label class="act sub" style="cursor:pointer;display:inline-block">設定を読み込む
+          <input type="file" id="import" class="vh" accept="application/json">
+        </label>
+        <button class="act danger" id="btn-reset-all">保存データを全部消す</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>うまく読み取れないとき</h2>
+      <p class="hint" style="margin:0">
+        ・スキャンは<b>白黒ではなくグレースケール、300dpi以上</b>にすると精度が上がります<br>
+        ・写真で撮る場合は、影が入らないよう<b>真上から・明るい場所で・請求書全体</b>が入るように撮ってください<br>
+        ・Adobe Scan は「文字認識（OCR）」を有効にして保存すると、格段に正確に読み取れます<br>
+        ・PDFに文字情報がない場合、初回だけ日本語の読み取り辞書（約15MB）を読み込むため時間がかかります
+      </p>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="modal"><img id="modalimg" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/encoding-japanese@2.0.0/encoding.min.js"></script>
+<script src="accounts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
