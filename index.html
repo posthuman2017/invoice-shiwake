@@ -55,15 +55,28 @@
   .diff{background:#fdecea;color:var(--red);border:1px solid #f3bdb7;border-radius:4px;padding:7px 11px;font-size:13px;margin:8px 14px}
   .diff.ok{background:#eef0f2;color:var(--sub);border-color:#d5d9dd}
   .diff button{margin-left:8px}
-  table.items{width:100%;border-collapse:collapse;font-size:13.5px}
+  /* 幅が足りないときは列を潰さず横スクロールさせる。金額が読めなくなるのを避ける */
+  table.items{width:100%;min-width:840px;border-collapse:collapse;font-size:13.5px}
   table.items th{text-align:left;padding:7px 6px;border-bottom:1px solid #e3e3e3;color:var(--sub);font-weight:600;font-size:12px;background:#fafbfc;white-space:nowrap}
   table.items td{padding:5px 6px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
   table.items input,table.items select{width:100%;padding:6px 7px;font-size:13.5px}
   table.items input.num{text-align:right}
   table.items td.gp{white-space:nowrap;font-size:11.5px;color:var(--sub);background:#fafbfc;padding-right:10px}
-  td.act{width:34px;text-align:center}
-  td.act button{border:none;background:transparent;color:#aaa;cursor:pointer;font-size:16px;line-height:1;padding:3px 5px;border-radius:3px}
+  td.act{width:56px;text-align:center;white-space:nowrap}
+  td.act button{border:none;background:transparent;color:#aaa;cursor:pointer;font-size:16px;line-height:1;padding:3px 4px;border-radius:3px}
   td.act button:hover{background:#fdecea;color:var(--red)}
+  td.act button.sp{font-size:12px}
+  td.act button.sp:hover{background:#e8f1fb;color:var(--accent)}
+  table.items input.unsure{background:#fff6f5;border-color:#e6a9a2}
+  input.guess{background:#fff8e1;border-color:#e0b95a}
+  .flag{font-size:11.5px;color:#8a5a00;background:#fff8e1;border:1px solid #f0d48a;border-radius:3px;padding:2px 8px}
+  .flag.ok{color:var(--green);background:#e9f4ea;border-color:#b7ddb9}
+  .sumline{padding:8px 14px;border-top:1px solid #f0f0f0;background:#fbfcfd;font-size:12px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .sumline .lb{color:var(--sub);font-size:11px}
+  .sumline .chip{background:#fff;border:1px solid #dbe2ea;border-radius:12px;padding:2px 11px;color:#37475a}
+  .sumline .chip.un{border-color:#e6a9a2;color:var(--red);background:#fff6f5}
+  .sumline .chip b{margin-left:7px}
+  .sumline .chip i{margin-left:5px;font-style:normal;color:var(--sub);font-size:11px}
   .docft{padding:8px 14px 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   pre.raw{display:none;margin:0;padding:12px 14px;background:#fbfbfb;border-top:1px solid #eee;font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all;max-height:340px;overflow:auto;color:#444;font-family:"SF Mono",Consolas,monospace}
   pre.raw.on{display:block}
@@ -127,6 +140,8 @@
 
     <div class="sticky" id="sticky" style="display:none">
       <span class="total" id="grand"></span>
+      <button class="act sub" id="btn-copy" title="Excelや会計ソフトの入力欄に、そのまま貼り付けられます">表をコピー</button>
+      <button class="act sub" id="btn-print" title="手入力用の一覧表を印刷・PDF保存します">印刷</button>
       <button class="act sub" id="btn-csv-utf">CSV（Excel用）</button>
       <button class="act" id="btn-csv-sjis">CSV（Shift_JIS）</button>
       <button class="act danger" id="btn-clear">すべて消す</button>
@@ -162,12 +177,28 @@
       <input type="text" id="ownname" style="width:100%;max-width:520px" placeholder="例：社会福祉法人○○会、特別養護老人ホーム△△荘">
     </div>
     <div class="card">
-      <h2>CSVの書き出し方</h2>
-      <p class="hint">会計ソフトへの取り込み方に合わせて選んでください。</p>
+      <h2>書き出し・コピー・印刷の形</h2>
+      <p class="hint">ここで選んだ形が、CSV・「表をコピー」・「印刷」のすべてに反映されます。</p>
       <div class="kv">
-        <label><input type="radio" name="csvmode" value="detail" checked> 明細ごとに1行</label>
-        <label style="margin-left:14px"><input type="radio" name="csvmode" value="sum"> 請求書ごとに1行（合計のみ）</label>
+        <label><input type="radio" name="csvmode" value="detail" checked> 明細ごとに1行（品目・数量・単価まで残す）</label>
       </div>
+      <div class="kv">
+        <label><input type="radio" name="csvmode" value="sum"> 勘定科目ごとに1行（同じ科目はまとめる／仕訳を切る形）</label>
+      </div>
+      <p class="hint" style="margin:10px 0 0">
+        1枚の請求書に食材と日用品が混ざっているような場合、「勘定科目ごとに1行」を選ぶと
+        <b>給食費 ○○円／日用品費 ○○円</b> と科目の数だけ行が分かれて出ます。
+      </p>
+    </div>
+    <div class="card">
+      <h2>会計ソフトにCSVの取り込み口がないとき</h2>
+      <p class="hint" style="margin:0">
+        ・<b>表をコピー</b>… 読み取った表をそのままクリップボードに入れます。Excel や会計ソフトの入力欄で
+        <b>貼り付け（Ctrl+V）</b>すると、セルごとに分かれて入ります。<br>
+        ・<b>印刷</b>… 手入力用の一覧表と<b>勘定科目別の集計</b>を印刷します。印刷画面で「PDFに保存」を選べば、
+        請求書の控えと一緒に保管できます。<br>
+        ・<b>CSV（Excel用）</b>… Excel で開いて集計・並べ替えができます。
+      </p>
     </div>
     <div class="card">
       <h2>設定のバックアップ</h2>
@@ -183,9 +214,14 @@
     <div class="card">
       <h2>うまく読み取れないとき</h2>
       <p class="hint" style="margin:0">
-        ・スキャンは<b>白黒ではなくグレースケール、300dpi以上</b>にすると精度が上がります<br>
+        ・スキャンは<b>白黒ではなくカラー（またはグレースケール）、300dpi以上</b>にすると精度が上がります。
+        白黒2値でスキャンすると、押印を取り除く処理ができなくなります<br>
         ・写真で撮る場合は、影が入らないよう<b>真上から・明るい場所で・請求書全体</b>が入るように撮ってください<br>
         ・Adobe Scan は「文字認識（OCR）」を有効にして保存すると、格段に正確に読み取れます<br>
+        ・<b>押印と重なった文字</b>は、朱色の印影だけを消してから読み取ります。それでも読めないときは手で直してください<br>
+        ・品目が<span style="background:#fff6f5;border:1px solid #e6a9a2;padding:0 5px;border-radius:3px">赤い枠</span>、
+        請求合計が<span style="background:#fff8e1;border:1px solid #e0b95a;padding:0 5px;border-radius:3px">黄色い枠</span>のときは、
+        読み取れなかった・推定した箇所です。必ずご確認ください<br>
         ・PDFに文字情報がない場合、初回だけ日本語の読み取り辞書（約15MB）を読み込むため時間がかかります
       </p>
     </div>
